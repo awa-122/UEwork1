@@ -1,0 +1,28 @@
+# 告诉 git：这些是二进制资产，不要做换行转换、不要尝试文本 diff/merge。
+# 没有这一层，*.uasset 一旦被当成文本处理就可能在检出时损坏。
+*.uasset  binary
+*.umap    binary
+*.uexp    binary
+*.ubulk   binary
+*.upk     binary
+*.pak     binary
+*.ucas    binary
+*.utoc    binary
+*.bnk     binary
+*.wem     binary
+*.fbx     binary
+*.blend   binary
+*.wav     binary
+*.mp4     binary
+*.png     binary
+*.tga     binary
+*.exr     binary
+
+# 源码和文本文件统一用 LF，避免跨平台检出后整片 diff
+*.h        text eol=lf
+*.cpp      text eol=lf
+*.cs       text eol=lf
+*.ini      text eol=lf
+*.uproject text eol=lf
+*.md       text eol=lf
+.gitignore text eol=lf

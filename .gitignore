@@ -74,3 +74,17 @@ Plugins/**/Intermediate/*
 
 # Cache files for the editor to use
 DerivedDataCache/*
+
+# Visual Studio / Rider 的本地缓存
+*.VC.db
+*.VC.opendb
+*.ipch
+*.sdf
+*.opensdf
+*.suo
+.idea/
+
+# 系统与编辑器垃圾
+.DS_Store
+Thumbs.db
+desktop.ini
