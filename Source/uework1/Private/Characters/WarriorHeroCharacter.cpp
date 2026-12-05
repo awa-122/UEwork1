@@ -1,5 +1,134 @@
 // Fill out your copyright notice in the Description page of Project Settings.
 
-
 #include "Characters/WarriorHeroCharacter.h"
+#include "Components/CapsuleComponent.h"
+#include "GameFramework/SpringArmComponent.h"
+#include "Camera/CameraComponent.h"   // 新增这一行
+#include "GameFramework/CharacterMovementComponent.h"
+#include "EnhancedInputSubsystems.h"
+#include "Dataassets/Input/DataAsset_InputConfig.h"
+#include "Components/Input/WarriorInputComponent.h"
+#include "WarriorGameplayTags.h"
+
+
 #include "WarriorDebugHelper.h"
+
+AWarriorHeroCharacter::AWarriorHeroCharacter()
+{
+    GetCapsuleComponent()->InitCapsuleSize(42.f, 96.f);
+
+    bUseControllerRotationPitch = false;
+    bUseControllerRotationYaw = false;
+    bUseControllerRotationRoll = false;
+
+    CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
+    CameraBoom->SetupAttachment(GetRootComponent());
+    CameraBoom->TargetArmLength = 200.f;
+    CameraBoom->SocketOffset = FVector(0.f, 55.f, 65.f);
+    CameraBoom->bUsePawnControlRotation = true;
+
+    // ====== 新增相机 ======
+    FollowCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("FollowCamera"));
+    FollowCamera->SetupAttachment(CameraBoom, USpringArmComponent::SocketName);
+    FollowCamera->bUsePawnControlRotation = true;
+
+    GetCharacterMovement()->bOrientRotationToMovement = true;
+    GetCharacterMovement()->RotationRate = FRotator(0.f, 500.f, 0.f);
+    GetCharacterMovement()->MaxWalkSpeed = 400.f;
+    GetCharacterMovement()->BrakingDecelerationWalking = 2000.f;
+
+}
+
+void AWarriorHeroCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
+{
+    Super::SetupPlayerInputComponent(PlayerInputComponent);
+
+    if (!InputConfigDataAsset)
+    {
+        UE_LOG(LogTemp, Error, TEXT("AWarriorHeroCharacter: InputConfigDataAsset is null. Assign it in BP_HeroCharacter -> Class Defaults -> CharacterData."));
+        return;
+    }
+
+    if (!InputConfigDataAsset->DefaultMappingContext)
+    {
+        UE_LOG(LogTemp, Error, TEXT("AWarriorHeroCharacter: DefaultMappingContext is null inside DA_InputConfig."));
+        return;
+    }
+
+    const APlayerController* PC = GetController<APlayerController>();
+    if (!PC)
+    {
+        return;
+    }
+
+    ULocalPlayer* LocalPlayer = PC->GetLocalPlayer();
+    if (!LocalPlayer)
+    {
+        return;
+    }
+
+    UEnhancedInputLocalPlayerSubsystem* Subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(LocalPlayer);
+    if (!Subsystem)
+    {
+        return;
+    }
+
+    Subsystem->AddMappingContext(InputConfigDataAsset->DefaultMappingContext, 0);
+
+    UWarriorInputComponent* WarriorInputComponent = Cast<UWarriorInputComponent>(PlayerInputComponent);
+    if (!WarriorInputComponent)
+    {
+        UE_LOG(LogTemp, Error, TEXT("AWarriorHeroCharacter: InputComponent is not UWarriorInputComponent. Check Project Settings -> Input -> Default Input Component Class."));
+        return;
+    }
+
+    WarriorInputComponent->BindNativeInputAction(InputConfigDataAsset, WarriorGameplayTags::InputTag_Move, ETriggerEvent::Triggered, this, &ThisClass::Input_Move);
+    WarriorInputComponent->BindNativeInputAction(InputConfigDataAsset, WarriorGameplayTags::InputTag_Look, ETriggerEvent::Triggered, this, &ThisClass::Input_Look);
+}
+void AWarriorHeroCharacter::BeginPlay()
+{
+    Super::BeginPlay();
+    Debug::Print(TEXT("Working"));
+}
+
+void AWarriorHeroCharacter::Input_Move(const FInputActionValue& InputActionValue)
+{
+    const FVector2D MovementVector = InputActionValue.Get<FVector2D>();
+
+    if (!Controller)
+    {
+        return;
+    }
+
+    const FRotator MovementRotation(0.f, Controller->GetControlRotation().Yaw, 0.f);
+
+    if (MovementVector.Y != 0.f)
+    {
+        const FVector ForwardDirection = MovementRotation.RotateVector(FVector::ForwardVector);
+
+        AddMovementInput(ForwardDirection, MovementVector.Y);
+    }
+
+    if (MovementVector.X != 0.f)
+    {
+        const FVector RightDirection = MovementRotation.RotateVector(FVector::RightVector);
+
+        AddMovementInput(RightDirection, MovementVector.X);
+    }
+}
+
+void AWarriorHeroCharacter::Input_Look(const FInputActionValue& InputActionValue)
+{
+    const FVector2D LookAxisVector = InputActionValue.Get<FVector2D>();
+
+    if (LookAxisVector.X != 0.f)
+    {
+        AddControllerYawInput(LookAxisVector.X);
+    }
+
+    if (LookAxisVector.Y != 0.f)
+    {
+        AddControllerPitchInput(LookAxisVector.Y);
+    }
+
+}
