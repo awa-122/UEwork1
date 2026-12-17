@@ -2,6 +2,9 @@
 
 
 #include "Characters/WarriorBaseCharacter.h"
+#include "AbilitySystemInterface.h"
+#include "AbilitySystem/WarriorAbilitySystemComponent.h"
+#include "AbilitySystem/WarriorAttributeSet.h"
 
 // Sets default values
 AWarriorBaseCharacter::AWarriorBaseCharacter()
@@ -12,6 +15,24 @@ AWarriorBaseCharacter::AWarriorBaseCharacter()
 
     //关掉网格体的贴花接收
     GetMesh()->bReceivesDecals = false;
+
+    WarriorAbilitySystemComponent=CreateDefaultSubobject<UWarriorAbilitySystemComponent>(TEXT("WarriorAbilitySystemComponent"));
+
+    WarriorAttributeSet = CreateDefaultSubobject<UWarriorAttributeSet>(TEXT("UWarriorAttributeSet"));
 }
 
+UAbilitySystemComponent* AWarriorBaseCharacter::GetAbilitySystemComponent() const
+{
+    return GetWarriorAbilitySystemComponent();
+}
+
+void AWarriorBaseCharacter::PossessedBy(AController* NewController)
+{
+    Super::PossessedBy(NewController);
+
+    if (WarriorAbilitySystemComponent)
+    {
+        WarriorAbilitySystemComponent->InitAbilityActorInfo(this, this);
+    }
+}
 

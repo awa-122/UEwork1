@@ -5,6 +5,7 @@
 #include "Characters/WarriorBaseCharacter.h"
 #include "GameFramework/CharacterMovementComponent.h"
 
+
 void UWarriorCharacterAnimInstance::NativeInitializeAnimation()
 {
 	OwningCharacter = Cast<AWarriorBaseCharacter>(TryGetPawnOwner());
